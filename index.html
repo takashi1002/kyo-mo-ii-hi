@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="serendip">
+<meta name="theme-color" content="#f0ece3">
+<title>serendip</title>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg:      #f0ece3;
+  --surface: #e8e2d6;
+  --surface2:#ddd7c9;
+  --border:  rgba(120,105,80,0.15);
+  --text:    #2e2a22;
+  --muted:   #7a7060;
+  --hint:    #b0a898;
+  --fuji:    #8a7eaa;
+  --midori:  #6e8f72;
+  --sabi:    #b5705a;
+  --kogane:  #b89850;
+  --sakura:  #b8788e;
+  --jp: 'Kaisei Tokumin', serif;
+  --en: 'DM Serif Display', serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  font-family: var(--jp);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+
+/* ── ステータスバー ── */
+.status-bar {
+  padding: calc(var(--safe-top) + 12px) 24px 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+.status-time { font-size: 15px; color: var(--muted); font-family: var(--en); font-style: italic; }
+.status-icons { display: flex; gap: 6px; color: var(--hint); font-size: 14px; }
+
+/* ── ヘッダー ── */
+.header {
+  padding: 0 24px 14px;
+  flex-shrink: 0;
+}
+.date-line { font-size: 11px; color: var(--hint); letter-spacing: 0.08em; font-family: var(--en); font-style: italic; }
+.app-name { font-size: 28px; color: var(--text); margin-top: 2px; letter-spacing: 0.04em; font-family: var(--en); font-style: italic; line-height: 1; }
+.app-sub { font-size: 11px; color: var(--hint); letter-spacing: 0.14em; margin-top: 3px; }
+
+/* ── タブ ── */
+.tab-bar {
+  display: flex;
+  border-bottom: 0.5px solid var(--border);
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+.tab {
+  font-size: 12px; color: var(--hint); letter-spacing: 0.1em;
+  padding: 8px 16px 8px 0; cursor: pointer;
+  border-bottom: 1.5px solid transparent;
+  transition: all 0.18s; margin-bottom: -0.5px;
+}
+.tab.active { color: var(--fuji); border-bottom-color: var(--fuji); }
+
+/* ── ビュー ── */
+.view { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.view.active { display: flex; }
+
+/* ── 記録画面 ── */
+.record-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 0;
+}
+
+.section-label { font-size: 10px; color: var(--hint); letter-spacing: 0.16em; margin-bottom: 8px; }
+
+.emotion-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip {
+  display: flex; align-items: center; gap: 4px;
+  padding: 7px 13px; border-radius: 20px;
+  font-size: 12px; cursor: pointer;
+  border: 0.5px solid var(--border);
+  background: var(--surface); color: var(--muted);
+  transition: all 0.18s; user-select: none;
+  font-family: var(--jp); letter-spacing: 0.04em;
+  -webkit-user-select: none;
+}
+.chip i { font-size: 13px; }
+.chip[data-e="moved"].active    { background: #ede9f5; color: #5d5080; border-color: #b0a5cc; }
+.chip[data-e="beauty"].active   { background: #e5efe6; color: #3d6640; border-color: #90b894; }
+.chip[data-e="dislike"].active  { background: #f5e8e4; color: #8a4030; border-color: #c89080; }
+.chip[data-e="surprise"].active { background: #f5eedc; color: #7a6020; border-color: #c8aa60; }
+.chip[data-e="tender"].active   { background: #f5e8ed; color: #804058; border-color: #c890a4; }
+
+.cards-zone { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+.expand-card {
+  background: var(--surface);
+  border-radius: 18px;
+  border: 0.5px solid var(--border);
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s;
+  cursor: text;
+}
+.expand-card.wide { grid-column: 1 / -1; }
+.expand-card.focused {
+  border-color: rgba(138,126,170,0.5);
+  box-shadow: 0 4px 20px rgba(138,126,170,0.10);
+}
+
+.card-label { font-size: 10px; color: var(--hint); letter-spacing: 0.14em; padding: 12px 14px 0; }
+.card-preview { font-size: 13px; color: var(--hint); padding: 6px 14px 12px; letter-spacing: 0.04em; }
+.expand-card.focused .card-preview { display: none; }
+
+.card-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1);
+  padding: 0 14px;
+}
+.card-body.open { max-height: 200px; padding: 4px 14px 14px; }
+
+.card-why-wrap { display: flex; align-items: stretch; }
+.why-accent {
+  width: 3px; border-radius: 3px;
+  background: linear-gradient(to bottom, var(--midori), var(--fuji));
+  margin: 14px 0 14px 14px; opacity: 0.45; flex-shrink: 0;
+}
+
+textarea {
+  width: 100%; border: none; background: transparent;
+  font-family: var(--jp); font-size: 15px; color: var(--text);
+  line-height: 1.85; resize: none; outline: none;
+  caret-color: var(--fuji); letter-spacing: 0.04em;
+  -webkit-appearance: none;
+}
+textarea::placeholder { color: var(--hint); font-size: 13px; }
+
+.right-col { grid-column: 2; display: flex; flex-direction: column; gap: 10px; }
+
+.small-card { background: var(--surface); border-radius: 14px; border: 0.5px solid var(--border); padding: 12px 14px; }
+
+.int-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.int-edge { font-size: 10px; color: var(--hint); }
+input[type=range] {
+  flex: 1; accent-color: var(--fuji);
+  -webkit-appearance: none; height: 3px;
+  background: var(--surface2); border-radius: 2px; outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--fuji);
+}
+.dots { display: flex; gap: 5px; margin-top: 8px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--surface2); transition: all 0.2s; }
+.dot.on { background: var(--fuji); transform: scale(1.3); }
+
+.media-col { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.media-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px; border-radius: 10px;
+  border: 0.5px solid var(--border); background: var(--bg);
+  font-size: 12px; color: var(--muted);
+  cursor: pointer; font-family: var(--jp);
+  -webkit-appearance: none;
+}
+.media-btn i { font-size: 14px; }
+
+.save-wrap {
+  padding: 10px 16px calc(var(--safe-bottom) + 16px);
+  flex-shrink: 0;
+}
+.save-btn {
+  width: 100%; padding: 15px;
+  background: var(--fuji); color: #f5f2fa;
+  border: none; border-radius: 16px;
+  font-size: 16px; cursor: pointer;
+  font-family: var(--jp); letter-spacing: 0.14em;
+  transition: opacity 0.15s; -webkit-appearance: none;
+}
+.save-btn:active { opacity: 0.78; }
+
+/* ── 一覧画面 ── */
+.list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px calc(var(--safe-bottom) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px; color: var(--hint); font-size: 14px; letter-spacing: 0.08em;
+  min-height: 200px;
+}
+.empty-state i { font-size: 36px; }
+
+.record-card {
+  background: var(--surface);
+  border-radius: 16px;
+  border: 0.5px solid var(--border);
+  padding: 14px 16px;
+}
+.record-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.record-date { font-size: 11px; color: var(--hint); font-family: var(--en); font-style: italic; white-space: nowrap; }
+.record-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.rc { font-size: 11px; padding: 3px 9px; border-radius: 12px; }
+.rc-moved    { background: #ede9f5; color: #5d5080; }
+.rc-beauty   { background: #e5efe6; color: #3d6640; }
+.rc-dislike  { background: #f5e8e4; color: #8a4030; }
+.rc-surprise { background: #f5eedc; color: #7a6020; }
+.rc-tender   { background: #f5e8ed; color: #804058; }
+.record-what { font-size: 15px; color: var(--text); line-height: 1.75; letter-spacing: 0.03em; }
+.record-why  { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.65; border-left: 2px solid rgba(138,126,170,0.3); padding-left: 10px; }
+.record-intensity { display: flex; gap: 4px; margin-top: 10px; }
+.ri { width: 5px; height: 5px; border-radius: 50%; background: var(--surface2); }
+.ri.on { background: var(--fuji); }
+
+/* ── トースト ── */
+.toast {
+  display: none;
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + 90px);
+  left: 50%; transform: translateX(-50%);
+  background: rgba(138,126,170,0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f5f2fa;
+  font-size: 13px; padding: 10px 22px;
+  border-radius: 20px; white-space: nowrap;
+  font-family: var(--jp); letter-spacing: 0.1em;
+  z-index: 100;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="status-bar">
+    <span class="status-time" id="clock"></span>
+    <div class="status-icons">
+      <i class="ti ti-wifi"></i>
+      <i class="ti ti-battery-2"></i>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="date-line" id="date-line"></div>
+    <div class="app-name">serendip</div>
+    <div class="app-sub">感じたことを、そっと</div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('record')">記録する</div>
+    <div class="tab" onclick="switchTab('list')">見返す</div>
+  </div>
+
+  <!-- 記録画面 -->
+  <div class="view active" id="view-record">
+    <div class="record-scroll">
+
+      <div class="section-label">何を感じた</div>
+      <div class="emotion-row">
+        <div class="chip" data-e="moved"    onclick="toggleChip(this)"><i class="ti ti-heart"></i>心が動いた</div>
+        <div class="chip" data-e="beauty"   onclick="toggleChip(this)"><i class="ti ti-eye"></i>美しさ</div>
+        <div class="chip" data-e="dislike"  onclick="toggleChip(this)"><i class="ti ti-mood-sad"></i>不快・嫌悪</div>
+        <div class="chip" data-e="surprise" onclick="toggleChip(this)"><i class="ti ti-bolt"></i>驚き</div>
+        <div class="chip" data-e="tender"   onclick="toggleChip(this)"><i class="ti ti-feather"></i>愛おしさ</div>
+      </div>
+
+      <div class="cards-zone">
+
+        <div class="expand-card wide" id="card-what" onclick="focusCard('what')">
+          <div class="card-label">何があった</div>
+          <div class="card-preview" id="prev-what">街で見かけたもの、読んだ一節……</div>
+          <div class="card-body" id="body-what">
+            <textarea id="what" rows="3" placeholder="街で見かけたもの、読んだ一節、誰かの言葉……"
+              onfocus="focusCard('what')" onblur="blurCard('what')"></textarea>
+          </div>
+        </div>
+
+        <div class="expand-card" id="card-why" onclick="focusCard('why')" style="grid-column:1; border-radius:18px 10px 18px 18px;">
+          <div class="card-label">なぜ？</div>
+          <div class="card-why-wrap">
+            <div class="why-accent"></div>
+            <div style="flex:1">
+              <div class="card-preview" id="prev-why">なんとなく、でも構わない</div>
+              <div class="card-body" id="body-why">
+                <textarea id="why" rows="3" placeholder="なんとなく、でも構わない"
+                  onfocus="focusCard('why')" onblur="blurCard('why')"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="small-card" style="border-radius:10px 18px 10px 10px;">
+            <div class="section-label" style="margin-bottom:4px;">強さ</div>
+            <div class="int-row">
+              <span class="int-edge">微</span>
+              <input type="range" min="1" max="5" value="3" step="1" id="intensity" oninput="updateDots(this.value)">
+              <span class="int-edge">強</span>
+            </div>
+            <div class="dots" id="dots">
+              <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+              <div class="dot"></div><div class="dot"></div>
+            </div>
+          </div>
+          <div class="small-card" style="border-radius:10px 10px 18px 10px;">
+            <div class="section-label" style="margin-bottom:4px;">添える</div>
+            <div class="media-col">
+              <div class="media-btn" onclick="addPhoto()"><i class="ti ti-camera"></i>写真</div>
+              <div class="media-btn" onclick="addVoice()"><i class="ti ti-microphone"></i>音声</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="save-wrap">
+      <button class="save-btn" onclick="save()">残す</button>
+    </div>
+  </div>
+
+  <!-- 一覧画面 -->
+  <div class="view" id="view-list">
+    <div class="list-scroll" id="list-scroll">
+      <div class="empty-state" id="empty-state">
+        <i class="ti ti-feather"></i>
+        <span>まだ記録がありません</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EMOTION_LABELS = {
+  moved:'心が動いた', beauty:'美しさ',
+  dislike:'不快・嫌悪', surprise:'驚き', tender:'愛おしさ'
+};
+const DAYS = ['Sun.','Mon.','Tue.','Wed.','Thu.','Fri.','Sat.'];
+const DAYS_JP = ['日','月','火','水','木','金','土'];
+
+// ── 時刻 ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m;
+  const y = now.getFullYear();
+  const mo = String(now.getMonth()+1).padStart(2,'0');
+  const d  = String(now.getDate()).padStart(2,'0');
+  document.getElementById('date-line').textContent =
+    y + ' / ' + mo + ' / ' + d + ' — ' + DAYS[now.getDay()];
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ── チップ ──
+function toggleChip(el) { el.classList.toggle('active'); }
+
+// ── カード展開 ──
+function focusCard(id) {
+  const card = document.getElementById('card-'+id);
+  const body = document.getElementById('body-'+id);
+  const ta   = document.getElementById(id);
+  const prev = document.getElementById('prev-'+id);
+  if (card) card.classList.add('focused');
+  if (body) body.classList.add('open');
+  if (prev) prev.style.display = 'none';
+  setTimeout(() => ta && ta.focus(), 60);
+}
+function blurCard(id) {
+  const ta   = document.getElementById(id);
+  const card = document.getElementById('card-'+id);
+  const body = document.getElementById('body-'+id);
+  const prev = document.getElementById('prev-'+id);
+  if (ta && !ta.value.trim()) {
+    if (card) card.classList.remove('focused');
+    if (body) body.classList.remove('open');
+    if (prev) prev.style.display = '';
+  }
+}
+
+// ── ドット ──
+function updateDots(val) {
+  document.querySelectorAll('.dot').forEach((d,i) =>
+    d.classList.toggle('on', i < parseInt(val)));
+}
+updateDots(3);
+
+// ── 保存 ──
+function save() {
+  const emotions = [...document.querySelectorAll('.chip.active')].map(c => c.dataset.e);
+  const what = document.getElementById('what').value.trim();
+  const why  = document.getElementById('why').value.trim();
+  const intensity = parseInt(document.getElementById('intensity').value);
+
+  if (!what && emotions.length === 0) {
+    showToast('何かを感じたことを入れてください');
+    return;
+  }
+
+  const records = loadRecords();
+  records.unshift({ emotions, what, why, intensity, date: new Date().toISOString() });
+  saveRecords(records);
+
+  resetForm();
+  showToast('そっと残しました');
+}
+
+function resetForm() {
+  document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+  document.getElementById('what').value = '';
+  document.getElementById('why').value  = '';
+  document.getElementById('intensity').value = 3;
+  updateDots(3);
+  ['what','why'].forEach(id => {
+    const card = document.getElementById('card-'+id);
+    const body = document.getElementById('body-'+id);
+    const prev = document.getElementById('prev-'+id);
+    if (card) card.classList.remove('focused');
+    if (body) body.classList.remove('open');
+    if (prev) prev.style.display = '';
+  });
+}
+
+// ── localStorage ──
+function loadRecords() {
+  try { return JSON.parse(localStorage.getItem('serendip_records') || '[]'); }
+  catch(e) { return []; }
+}
+function saveRecords(records) {
+  localStorage.setItem('serendip_records', JSON.stringify(records));
+}
+
+// ── 一覧 ──
+function renderList() {
+  const records = loadRecords();
+  const el = document.getElementById('list-scroll');
+  const empty = document.getElementById('empty-state');
+
+  // 既存カードをクリア
+  [...el.querySelectorAll('.record-card')].forEach(c => c.remove());
+
+  if (records.length === 0) {
+    empty.style.display = 'flex';
+    return;
+  }
+  empty.style.display = 'none';
+
+  records.forEach(r => {
+    const d = new Date(r.date);
+    const dateStr =
+      d.getFullYear() + '/' +
+      String(d.getMonth()+1).padStart(2,'0') + '/' +
+      String(d.getDate()).padStart(2,'0') +
+      ' (' + DAYS_JP[d.getDay()] + ') ' +
+      String(d.getHours()).padStart(2,'0') + ':' +
+      String(d.getMinutes()).padStart(2,'0');
+
+    const chips = (r.emotions||[]).map(e =>
+      `<span class="rc rc-${e}">${EMOTION_LABELS[e]||e}</span>`).join('');
+    const dots = Array.from({length:5},(_,i) =>
+      `<div class="ri${i < (r.intensity||3) ? ' on' : ''}"></div>`).join('');
+
+    const card = document.createElement('div');
+    card.className = 'record-card';
+    card.innerHTML = `
+      <div class="record-meta">
+        <span class="record-date">${dateStr}</span>
+        <div class="record-chips">${chips}</div>
+      </div>
+      ${r.what ? `<div class="record-what">${escHtml(r.what)}</div>` : ''}
+      ${r.why  ? `<div class="record-why">${escHtml(r.why)}</div>`  : ''}
+      <div class="record-intensity">${dots}</div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+// ── タブ切替 ──
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&tab==='record')||(i===1&&tab==='list')));
+  document.getElementById('view-record').classList.toggle('active', tab==='record');
+  document.getElementById('view-list').classList.toggle('active', tab==='list');
+  if (tab === 'list') renderList();
+}
+
+// ── メディア（準備中） ──
+function addPhoto() { showToast('写真機能はiOSアプリ版で実装予定'); }
+function addVoice() { showToast('音声機能はiOSアプリ版で実装予定'); }
+
+// ── トースト ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 2200);
+}
+</script>
+</body>
+</html>
